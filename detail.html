@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechMart - Detail Produk</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-[#0B1320] text-gray-200 font-sans">
+
+    <div id="app" class="pb-12">
+        <header class="bg-[#0F1A2C] border-b border-gray-800 sticky top-0 z-50">
+            <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+                <a href="index.html" class="text-cyan-400 font-bold text-xl tracking-wider"><span class="text-white">TECH</span>MART</a>
+                <a href="index.html" class="text-xs text-cyan-400 hover:underline">← Kembali ke Beranda</a>
+            </div>
+        </header>
+
+        <main class="container mx-auto px-4 my-12">
+            <div class="bg-[#0F1A2C] border border-gray-800 rounded-xl p-6 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div><div class="w-full h-80 bg-[#18263E] border border-gray-700 rounded-xl flex items-center justify-center text-6xl shadow-inner">📱</div></div>
+                <div class="flex flex-col justify-between space-y-6">
+                    <div>
+                        <div class="text-xs text-cyan-400 font-semibold uppercase tracking-wider mb-1">Smartphone</div>
+                        <h1 class="text-2xl font-bold text-white mb-2">Samsung Galaxy S26 Ultra (Edisi Standar)</h1>
+                        <div class="text-amber-400 text-xs mb-4">★ 4.9 (Garansi Resmi)</div>
+                        <div class="text-2xl font-extrabold text-cyan-400 mb-4">Rp 15.399.000</div>
+                        <p class="text-xs text-gray-400 leading-relaxed">Spesifikasi unggulan produk teknologi terdepan untuk efisiensi pekerjaan harian Anda.</p>
+                    </div>
+                    <div class="border-t border-gray-800 pt-4 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs text-gray-400">Jumlah:</span>
+                            <div class="flex items-center space-x-2 bg-[#18263E] rounded-md p-1 border border-gray-700">
+                                <button @click="if(qty > 1) qty--" class="px-2 text-xs font-bold text-gray-400 hover:text-white">-</button>
+                                <span class="px-3 text-xs font-semibold text-white w-8 text-center">{{ qty }}</span>
+                                <button @click="qty++" class="px-2 text-xs font-bold text-gray-400 hover:text-white">+</button>
+                            </div>
+                        </div>
+                        <button @click="checkout" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white py-2.5 rounded-lg text-xs font-bold uppercase shadow-md">Beli Langsung</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() { return { qty: 1 } },
+            methods: { checkout() { alert(`🎉 Transaksi sebanyak ${this.qty} unit berhasil diproses!`); } }
+        }).mount('#app');
+    </script>
+</body>
+</html>

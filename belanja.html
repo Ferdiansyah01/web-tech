@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechMart - Katalog Belanja</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body class="bg-[#0B1320] text-gray-200 font-sans">
+
+    <div id="app">
+        <header class="bg-[#0F1A2C] border-b border-gray-800 sticky top-0 z-50">
+            <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+                <a href="index.html" class="text-cyan-400 font-bold text-xl tracking-wider"><span class="text-white">TECH</span>MART</a>
+                <div class="flex items-center space-x-6 text-sm">
+                    <nav class="space-x-4 text-gray-400">
+                        <a href="index.html" class="hover:text-white">Produk</a>
+                        <a href="belanja.html" class="text-cyan-400">Promo</a>
+                    </nav>
+                    <div class="text-gray-300">🛒 Keranjang ({{ cartItems.length }})</div>
+                </div>
+            </div>
+        </header>
+
+        <main class="container mx-auto px-4 my-8 space-y-12">
+            <section>
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-base font-bold text-white">🔥 KATALOG UTAMA BRAND <span v-if="selectedBrand" class="text-cyan-400">({{ selectedBrand }})</span></h2>
+                    <button v-if="selectedBrand" @click="selectedBrand = ''" class="text-xs text-amber-400 hover:underline">Tampilkan Semua ×</button>
+                </div>
+                
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div v-for="prod in filteredFlashSale" :key="prod.id" class="bg-[#0F1A2C] border border-gray-800 rounded-xl p-4 flex flex-col justify-between">
+                        <div class="w-full h-32 bg-[#18263E] rounded-lg border border-gray-700 flex items-center justify-center text-3xl mb-3">{{ prod.icon }}</div>
+                        <div>
+                            <div class="flex justify-between items-center text-xs text-gray-400 mb-1">
+                                <span class="font-medium text-white truncate w-32">{{ prod.nama }}</span>
+                                <span class="text-amber-400">★ {{ prod.rating }}</span>
+                            </div>
+                            <div class="text-sm font-bold text-cyan-400">Rp {{ formatRupiah(prod.harga) }}</div>
+                        </div>
+                        <button @click="beliLangsung(prod)" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white py-1.5 rounded-md text-xs font-semibold mt-3">Beli</button>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <h2 class="text-xs font-bold text-gray-400 mb-3 uppercase tracking-wide">🛡️ Pilih Berdasarkan Brand Resmi</h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                    <div 
+                        v-for="brand in brands" 
+                        :key="brand.nama" 
+                        @click="selectedBrand = (selectedBrand === brand.nama ? '' : brand.nama)" 
+                        class="border rounded-xl py-3 text-center text-xs font-bold tracking-wider cursor-pointer transition-colors"
+                        :class="selectedBrand === brand.nama ? 'border-cyan-500 text-cyan-400 bg-[#14233C]' : 'border-gray-800 text-gray-400 hover:text-white'"
+                    >
+                        {{ brand.nama }} {{ brand.icon }}
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() {
+                return {
+                    selectedBrand: '',
+                    cartItems: JSON.parse(localStorage.getItem('cartItemsArray')) || [],
+                    brands: [
+                        { nama: 'APPLE', icon: '' }, { nama: 'SAMSUNG', icon: '' },
+                        { nama: 'SONY', icon: '' }, { nama: 'XCOREED', icon: '' }, { nama: 'MATCITEN', icon: '' }
+                    ],
+                    flashSale: [
+                        { id: 1, brand: 'SAMSUNG', nama: 'Samsung Galaxy S26 Ultra', icon: '📱', rating: '4.9', harga: 15399000 },
+                        { id: 2, brand: 'APPLE', nama: 'Apple AirPods Max Pro', icon: '🎧', rating: '4.6', harga: 15090000 },
+                        { id: 3, brand: 'MATCITEN', nama: 'Matciten Smart TV 4K', icon: '📺', rating: '4.9', harga: 15808000 },
+                        { id: 4, brand: 'XCOREED', nama: 'Xcoreed Slim Book 14', icon: '💻', rating: '4.8', harga: 15900000 }
+                    ]
+                }
+            },
+            computed: {
+                filteredFlashSale() {
+                    return this.flashSale.filter(p => !this.selectedBrand || p.brand === this.selectedBrand);
+                }
+            },
+            methods: {
+                beliLangsung(p) { this.cartItems.push({ nama: p.nama, harga: p.harga, icon: p.icon }); localStorage.setItem('cartItemsArray', JSON.stringify(this.cartItems)); alert(`🛒 "${p.nama}" masuk keranjang!`); },
+                formatRupiah(v) { return new Intl.NumberFormat('id-ID').format(v); }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

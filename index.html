@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechMart - Solusi Belanja Gadget Anda</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <style>
+        .animate-fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="bg-[#0B1320] text-gray-200 font-sans antialiased">
+
+    <div id="app" class="pb-12 relative min-h-screen flex flex-col justify-between">
+        <div>
+            <div v-if="showLoginModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-[100] flex items-center justify-center p-4">
+                <div class="bg-[#0F1A2C] border border-gray-800 rounded-2xl p-6 w-full max-w-sm relative shadow-2xl animate-fade-in">
+                    <button @click="showLoginModal = false" class="absolute top-4 right-4 text-gray-400 hover:text-white text-lg font-bold">&times;</button>
+                    <h3 class="text-white font-bold text-lg mb-4 text-center tracking-wide">Masuk ke TechMart</h3>
+                    <form @submit.prevent="handleLogin" class="space-y-4">
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Email / Username</label>
+                            <input type="text" required class="w-full bg-[#18263E] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-gray-400 mb-1">Password</label>
+                            <input type="password" required class="w-full bg-[#18263E] border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 rounded-lg text-xs uppercase tracking-wider transition-colors shadow-md">Masuk</button>
+                    </form>
+                </div>
+            </div>
+
+            <header class="bg-[#0F1A2C] border-b border-gray-800 sticky top-0 z-50 shadow-md">
+                <div class="container mx-auto px-4 py-3 flex flex-wrap items-center justify-between">
+                    <div class="flex items-center space-x-6 w-full md:w-auto justify-between md:justify-start mb-3 md:mb-0">
+                        <a href="index.html" @click.prevent="resetFilter" class="text-cyan-400 font-bold text-xl tracking-wider flex items-center select-none">
+                            <span class="text-white mr-1">TECH</span>MART
+                        </a>
+                        <input v-model="searchQuery" type="text" placeholder="Cari Samsung, ASUS, Sony..." class="bg-[#18263E] border border-gray-700 rounded-lg px-4 py-1.5 text-sm w-64 focus:outline-none focus:border-cyan-500 text-white transition-all">
+                    </div>
+                    
+                    <div class="flex items-center space-x-6 text-sm w-full md:w-auto justify-between md:justify-end relative">
+                        <nav class="space-x-4 text-gray-400">
+                            <a href="index.html" class="text-cyan-400 font-medium">Produk</a>
+                            <a href="belanja.html" class="hover:text-white transition-colors">Promo</a>
+                        </nav>
+                        
+                        <div class="flex items-center space-x-4 border-l border-gray-700 pl-6">
+                            <div @click="showCartDropdown = !showCartDropdown" class="relative text-gray-300 hover:text-cyan-400 transition-colors cursor-pointer select-none py-1">
+                                <span>🛒 Keranjang</span>
+                                <span v-if="cartItems.length > 0" class="absolute -top-1.5 -right-3 bg-cyan-500 text-[10px] text-white font-bold rounded-full px-1.5 py-0.5 animate-pulse">
+                                    {{ cartItems.length }}
+                                </span>
+
+                                <div v-if="showCartDropdown" @click.stop class="absolute right-0 mt-3 w-72 bg-[#0F1A2C] border border-gray-800 rounded-xl p-4 shadow-2xl text-white space-y-3 z-50 animate-fade-in">
+                                    <div class="text-xs font-bold border-b border-gray-800 pb-2 text-cyan-400 flex justify-between">
+                                        <span>Isi Keranjang Belanja</span>
+                                        <span class="text-gray-400">({{ cartItems.length }} Item)</span>
+                                    </div>
+                                    <div v-if="cartItems.length === 0" class="text-center py-6 text-xs text-gray-500">Keranjang masih kosong.</div>
+                                    <div v-else class="max-h-48 overflow-y-auto space-y-2 pr-1">
+                                        <div v-for="(item, index) in cartItems" :key="index" class="flex items-center justify-between bg-[#18263E] p-2 rounded-lg text-xs">
+                                            <div class="flex items-center space-x-2 truncate">
+                                                <span>{{ item.icon }}</span>
+                                                <div class="truncate w-36">
+                                                    <p class="font-semibold truncate text-white">{{ item.nama }}</p>
+                                                    <p class="text-[10px] text-cyan-400">Rp {{ formatRupiah(item.harga) }}</p>
+                                                </div>
+                                            </div>
+                                            <button @click="removeFromCart(index)" class="text-red-400 hover:text-red-500 font-bold px-1">×</button>
+                                        </div>
+                                    </div>
+                                    <div v-if="cartItems.length > 0" class="border-t border-gray-800 pt-2 space-y-2">
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-gray-400">Total Estimasi:</span>
+                                            <span class="font-bold text-cyan-400">Rp {{ formatRupiah(totalBelanja) }}</span>
+                                        </div>
+                                        <a href="belanja.html" class="block w-full bg-cyan-600 hover:bg-cyan-500 text-white text-center py-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-colors">Lihat Detail & Checkout</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button v-if="!isLoggedIn" @click="showLoginModal = true" class="bg-cyan-600 hover:bg-cyan-500 text-white px-4 py-1.5 rounded-md text-xs font-semibold transition-colors">Masuk</button>
+                            <div v-else class="text-xs bg-[#18263E] border border-gray-700 px-3 py-1 rounded-full text-gray-300 flex items-center space-x-1.5 shadow-inner">
+                                <span class="text-green-400">●</span>
+                                <span class="font-medium">User_Techmart</span>
+                                <button @click="handleLogout" class="text-red-400 hover:text-red-500 font-bold ml-1">Keluar</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <section v-if="!searchQuery && !selectedKategori && !selectedBrand" class="container mx-auto px-4 my-8">
+                <div class="bg-gradient-to-r from-[#111E35] to-[#1A2F52] border border-gray-800 rounded-xl p-8 flex flex-col md:flex-row items-center justify-between shadow-lg relative overflow-hidden">
+                    <div class="space-y-4 z-10 md:w-1/2">
+                        <span class="bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 text-xs px-3 py-1 rounded-full uppercase font-bold tracking-wider">Pre-Order</span>
+                        <h1 class="text-3xl md:text-4xl font-extrabold text-white leading-tight">GALAXY S26<br>PRE-ORDER SEKARANG</h1>
+                        <p class="text-gray-400 text-sm max-w-sm">Amankan unit flagship terbaru Anda sekarang juga dan nikmati bonus eksklusif penawaran waktu terbatas.</p>
+                        <div class="text-sm font-semibold text-amber-400">Sisa Waktu: <span class="bg-[#0B1320] px-2 py-1 rounded text-white border border-gray-800 font-mono shadow-inner">{{ poTimer }}</span></div>
+                        <button @click="addToCartDirect('Samsung Galaxy S26 Ultra', 15399000, '📱')" class="bg-cyan-500 hover:bg-cyan-400 text-[#0B1320] font-bold px-6 py-2.5 rounded-lg text-sm uppercase tracking-wider transition-all shadow-md">Ambil Promo</button>
+                    </div>
+                    <div class="md:w-1/2 flex justify-center mt-6 md:mt-0">
+                        <div class="w-56 h-64 border-2 border-dashed border-gray-600 rounded-xl flex flex-col items-center justify-center bg-[#0B1320]/50 text-gray-500 shadow-inner">
+                            <span class="text-4xl mb-2">📱</span><span class="text-xs">[ Gambar Galaxy S26 ]</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="container mx-auto px-4 my-8">
+                <h2 class="text-sm font-bold text-gray-400 mb-4 uppercase tracking-wider">Populer Kategori</h2>
+                <div class="grid grid-cols-3 md:grid-cols-6 gap-4">
+                    <div v-for="kat in kategori" :key="kat.nama" @click="filterByKategori(kat.nama)" class="bg-[#0F1A2C] border rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all group" :class="selectedKategori === kat.nama ? 'border-cyan-500 bg-[#14233C]' : 'border-gray-800 hover:border-gray-700'">
+                        <div class="text-2xl mb-2 group-hover:scale-110 transition-transform">{{ kat.icon }}</div>
+                        <span class="text-xs font-medium" :class="selectedKategori === kat.nama ? 'text-cyan-400' : 'text-gray-400 group-hover:text-white'">{{ kat.nama }}</span>
+                    </div>
+                </div>
+
+                <div v-if="selectedKategori || searchQuery || selectedBrand" class="mt-4 flex items-center justify-between bg-[#18263E] border border-gray-800 px-4 py-2 rounded-lg text-xs">
+                    <span>Menampilkan hasil filter untuk: <strong class="text-cyan-400">{{ selectedKategori || searchQuery || selectedBrand }}</strong></span>
+                    <button @click="resetFilter" class="text-amber-400 hover:underline">Hapus Semua Filter ×</button>
+                </div>
+            </section>
+
+            <section id="flash-sale" class="container mx-auto px-4 my-8" v-if="filteredFlashSale.length > 0">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">🔥 FLASH SALE HARI INI</h2>
+                    <span class="text-xs text-amber-400 font-mono bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded">Ends: {{ flashSaleTimer }}</span>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div v-for="prod in filteredFlashSale" :key="prod.id" @click="bukaDetail(prod)" class="bg-[#0F1A2C] border border-gray-800 rounded-xl p-4 flex flex-col justify-between hover:border-cyan-500/50 cursor-pointer transition-all duration-300">
+                        <div class="w-full h-32 bg-[#18263E] rounded-lg border border-gray-700 flex items-center justify-center text-3xl mb-3 shadow-inner">{{ prod.icon }}</div>
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <span class="font-medium text-white truncate w-32">{{ prod.nama }}</span>
+                                <span class="text-amber-400 font-semibold">★ {{ prod.rating }}</span>
+                            </div>
+                            <p class="text-[11px] text-gray-500 mb-2">Lorem ipsum</p>
+                            <div class="text-sm font-bold text-cyan-400">Rp {{ formatRupiah(prod.harga) }}</div>
+                            <div class="text-[10px] text-gray-500 line-through mb-2">Rp {{ formatRupiah(prod.hargaCoret) }}</div>
+                            <div class="w-full bg-gray-800 h-1.5 rounded-full overflow-hidden mb-3">
+                                <div class="bg-cyan-500 h-full transition-all duration-500" :style="{ width: (prod.stokTerjual / prod.stokTotal * 100) + '%' }"></div>
+                            </div>
+                        </div>
+                        <button class="w-full bg-cyan-600 hover:bg-cyan-500 text-white py-1.5 rounded-md text-xs font-semibold transition-colors">Beli</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="rekomendasi" class="container mx-auto px-4 my-8" v-if="filteredRekomendasi.length > 0">
+                <h2 class="text-base font-bold text-white mb-4">✨ PRODUK REKOMENDASI</h2>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div v-for="prod in filteredRekomendasi" :key="prod.id" @click="bukaDetail(prod)" class="bg-[#0F1A2C] border border-gray-800 rounded-xl p-4 flex flex-col justify-between relative overflow-hidden hover:border-cyan-500/50 cursor-pointer transition-all duration-300">
+                        <span class="absolute top-2 left-2 bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[9px] font-bold px-2 py-0.5 rounded uppercase tracking-wide">Terlaris</span>
+                        <div class="w-full h-32 bg-white rounded-lg flex items-center justify-center text-gray-400 text-3xl mb-3 border border-gray-700 shadow-inner">📸</div>
+                        <div>
+                            <div class="text-xs mb-1"><span class="text-amber-400">★★★★★ <span class="text-gray-500 text-[10px]">(13)</span></span></div>
+                            <h3 class="text-xs font-semibold text-white mb-1 truncate">{{ prod.nama }}</h3>
+                            <p class="text-[10px] text-gray-500 mb-2">Lorem ipsum</p>
+                            <div class="text-sm font-bold text-cyan-400 mb-3">Rp {{ formatRupiah(prod.harga) }}</div>
+                        </div>
+                        <button class="w-full border border-cyan-600/50 hover:bg-cyan-600 hover:text-white text-cyan-400 py-1.5 rounded-md text-xs font-medium transition-all">Tambah ke Keranjang</button>
+                    </div>
+                </div>
+            </section>
+
+            <section v-if="filteredFlashSale.length === 0 && filteredRekomendasi.length === 0" class="container mx-auto px-4 text-center py-12">
+                <p class="text-gray-500 text-sm">Produk untuk filter tersebut saat ini belum tersedia.</p>
+                <button @click="resetFilter" class="mt-3 text-xs bg-cyan-600 text-white px-4 py-1.5 rounded-md shadow-md">Lihat Semua Produk</button>
+            </section>
+
+            <section class="container mx-auto px-4 my-12">
+                <h2 class="text-sm font-bold text-gray-400 mb-4 flex items-center gap-1.5 uppercase tracking-wider">
+                    <span class="text-cyan-400 text-base">🛡️</span> Brand Resmi
+                </h2>
+                <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                    <div 
+                        v-for="brand in brands" 
+                        :key="brand.nama" 
+                        @click="filterByBrand(brand.nama)"
+                        class="bg-[#0F1A2C] border rounded-xl py-3 text-center text-xs font-bold tracking-wider cursor-pointer transition-all select-none shadow-sm"
+                        :class="selectedBrand === brand.nama ? 'border-cyan-500 text-cyan-400 bg-[#14233C]' : 'border-gray-800 text-gray-400 hover:text-white hover:border-gray-700'"
+                    >
+                        {{ brand.nama }} {{ brand.icon }}
+                    </div>
+                </div>
+            </section>
+
+            <div v-if="showDetailModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] flex items-center justify-center p-4" @click="showDetailModal = false">
+                <div class="bg-[#0F1A2C] border border-gray-800 rounded-2xl p-6 w-full max-w-lg relative shadow-2xl animate-fade-in text-gray-200" @click.stop>
+                    <button @click="showDetailModal = false" class="absolute top-4 right-4 text-gray-400 hover:text-white text-xl font-bold">&times;</button>
+                    <div class="flex flex-col sm:flex-row gap-6 mt-2">
+                        <div class="w-full sm:w-1/3 h-32 bg-[#18263E] border border-gray-700 rounded-xl flex items-center justify-center text-5xl shrink-0 shadow-inner">
+                            {{ produkTerpilih.icon || '📸' }}
+                        </div>
+                        <div class="flex-1 space-y-3">
+                            <span class="text-[10px] bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 px-2 py-0.5 rounded uppercase font-bold tracking-wider">
+                                {{ produkTerpilih.kategori }}
+                            </span>
+                            <h3 class="text-lg font-bold text-white leading-tight">{{ produkTerpilih.nama }}</h3>
+                            <div class="text-amber-400 text-xs">★ {{ produkTerpilih.rating || '5.0 (Rekomendasi)' }}</div>
+                            <div class="text-xl font-extrabold text-cyan-400">Rp {{ formatRupiah(produkTerpilih.harga) }}</div>
+                            <div class="border-t border-gray-800 pt-3">
+                                <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wide mb-1">Deskripsi Produk:</h4>
+                                <p class="text-xs text-gray-400 leading-relaxed bg-[#0B1320] p-2.5 rounded-lg border border-gray-800/80 shadow-inner">
+                                    {{ produkTerpilih.deskripsi }}
+                                </p>
+                            </div>
+                            <div class="pt-2">
+                                <button @click="eksekusiBeli(produkTerpilih)" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 rounded-lg text-xs uppercase tracking-wider transition-colors shadow-md">
+                                    Tambahkan Ke Keranjang
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div>
+            <section class="container mx-auto px-4 my-8">
+                <div class="bg-gradient-to-r from-[#0F1A2C] to-[#14243C] border border-gray-800 rounded-2xl p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl relative overflow-hidden">
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-cyan-500/5 rounded-full blur-2xl pointer-events-none"></div>
+                    <div class="space-y-1 text-center md:text-left">
+                        <h3 class="text-white font-extrabold text-sm tracking-wider uppercase">Newsletter</h3>
+                        <p class="text-xs text-gray-400">Langganan untuk mendapatkan info produk terbaru dan penawaran diskon eksklusif.</p>
+                    </div>
+                    <form @submit.prevent="handleSubscribe" class="flex w-full md:w-auto gap-2 z-10">
+                        <input v-model="emailSubscription" type="email" required placeholder="Masukkan alamat email Anda..." class="bg-[#0B1320] border border-gray-700 rounded-xl px-4 py-2.5 text-xs w-full md:w-72 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-500 transition-all">
+                        <button type="submit" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-6 py-2.5 rounded-xl text-xs uppercase tracking-wider transition-colors shrink-0 shadow-md">Sign up</button>
+                    </form>
+                </div>
+            </section>
+
+            <footer class="bg-[#0F1A2C] border-t border-gray-800 pt-12 pb-6 text-xs text-gray-400">
+                <div class="container mx-auto px-4">
+                    <div class="grid grid-cols-2 md:grid-cols-5 gap-8 mb-12">
+                        <div>
+                            <h4 class="text-white font-bold text-sm mb-4 tracking-wide border-l-2 border-cyan-500 pl-2">Tentang Kami</h4>
+                            <ul class="space-y-2.5">
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Tentang Kami</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Asosiasi Perusahaan</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Promo & Diskon</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Pusat Bantuan</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold text-sm mb-4 tracking-wide border-l-2 border-cyan-500 pl-2">Layanan</h4>
+                            <ul class="space-y-2.5">
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Layanan Kami</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Layanan Korporat</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Layanan Pengiriman</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Produk Sampit</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold text-sm mb-4 tracking-wide border-l-2 border-cyan-500 pl-2">Bantuan</h4>
+                            <ul class="space-y-2.5">
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Bantu Transaksi</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Pembayaran Gagal</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Taman Ganpar</a></li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold text-sm mb-4 tracking-wide border-l-2 border-cyan-500 pl-2">Pembayaran</h4>
+                            <ul class="space-y-2.5">
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Bantuan Rekening</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Bantonm Virtual</a></li>
+                                <li><a href="#" class="hover:text-cyan-400 transition-colors">Sosial Media Merchant</a></li>
+                            </ul>
+                        </div>
+                        <div class="col-span-2 md:col-span-1">
+                            <h4 class="text-white font-bold text-sm mb-4 tracking-wide border-l-2 border-cyan-500 pl-2">Sosial Media</h4>
+                            <div class="flex space-x-3 text-lg mb-4">
+                                <a href="#" class="w-8 h-8 bg-[#18263E] border border-gray-700 rounded-lg flex items-center justify-center hover:bg-cyan-600 hover:text-white transition-colors">🌐</a>
+                                <a href="#" class="w-8 h-8 bg-[#18263E] border border-gray-700 rounded-lg flex items-center justify-center hover:bg-cyan-600 hover:text-white transition-colors">📷</a>
+                                <a href="#" class="w-8 h-8 bg-[#18263E] border border-gray-700 rounded-lg flex items-center justify-center hover:bg-cyan-600 hover:text-white transition-colors">🐦</a>
+                                <a href="#" class="w-8 h-8 bg-[#18263E] border border-gray-700 rounded-lg flex items-center justify-center hover:bg-cyan-600 hover:text-white transition-colors">🎥</a>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="border-t border-gray-800/60 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-gray-500 text-[11px]">
+                        <div>© 2026 <span class="text-gray-400 font-semibold">TechMart</span>, miov. All rights reserved.</div>
+                        <div class="flex space-x-4"><a href="#" class="hover:underline">Syarat & Ketentuan</a><a href="#" class="hover:underline">Kebijakan Privasi</a></div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <script>
+        const { createApp } = Vue;
+        createApp({
+            data() {
+                return {
+                    searchQuery: '', selectedKategori: '', selectedBrand: '', emailSubscription: '',
+                    showLoginModal: false, showCartDropdown: false, showDetailModal: false,
+                    isLoggedIn: JSON.parse(localStorage.getItem('isLoggedIn')) || false,
+                    produkTerpilih: {},
+                    cartItems: JSON.parse(localStorage.getItem('cartItemsArray')) || [],
+                    poSecondsLeft: 11695, flashSaleSecondsLeft: 4935,
+                    
+                    kategori: [
+                        { nama: 'Smartphone', icon: '📱' }, { nama: 'Laptop', icon: '💻' }, { nama: 'TV', icon: '📺' },
+                        { nama: 'Audio', icon: '🎧' }, { nama: 'Kamera', icon: '📷' }, { nama: 'Gaming', icon: '🎮' }
+                    ],
+                    brands: [
+                        { nama: 'APPLE', icon: '' }, { nama: 'SAMSUNG', icon: '' }, { nama: 'SONY', icon: '' },
+                        { nama: 'XCOREED', icon: '' }, { nama: 'MATCITEN', icon: '' }
+                    ],
+                    flashSale: [
+                        { id: 1, brand: 'SAMSUNG', nama: 'Samsung Galaxy S26 Ultra', kategori: 'Smartphone', icon: '📱', rating: '4.9', harga: 15399000, hargaCoret: 16500000, stokTerjual: 80, stokTotal: 100, deskripsi: 'Smartphone flagship resmi Samsung Indonesia dengan kamera 200MP Zoom spektakuler, layar Dynamic AMOLED 2X super jernih.' },
+                        { id: 2, brand: 'APPLE', nama: 'Apple AirPods Max Pro', kategori: 'Audio', icon: '🎧', rating: '4.8', harga: 15099000, hargaCoret: 16000000, stokTerjual: 45, stokTotal: 100, deskripsi: 'Audio premium peredam bising aktif pintar (ANC) luar biasa nyaman dipadukan rancangan akustik Apple.' },
+                        { id: 3, brand: 'MATCITEN', nama: 'Matciten Smart TV 4K', kategori: 'TV', icon: '📺', rating: '4.8', harga: 15890000, hargaCoret: 16990000, stokTerjual: 60, stokTotal: 100, deskripsi: 'Televisi pintar bioskop premium resolusi Ultra HD dengan panel tajam memukau serta built-in OS modern.' },
+                        { id: 4, brand: 'XCOREED', nama: 'Xcoreed Slim Book 14', kategori: 'Laptop', icon: '💻', rating: '4.6', harga: 15990000, hargaCoret: 18600000, stokTerjual: 20, stokTotal: 100, deskripsi: 'Laptop super ultra-tipis dengan sasis aluminium ringan serta performa andal untuk pengetikan komputasi berat.' }
+                    ],
+                    rekomendasi: [
+                        { id: 5, brand: 'SONY', nama: 'Sony Alpha 7 Mark IV', kategori: 'Kamera', harga: 15599000, deskripsi: 'Kamera mirrorless Full-Frame legendaris buatan Sony Indonesia yang menjadi standar baru para content creator profesional.' },
+                        { id: 6, brand: 'XCOREED', nama: 'Xcoreed Action Cam 4K', kategori: 'Kamera', harga: 13599000, deskripsi: 'Kamera aksi tahan air berspesifikasi tinggi siap merekam petualangan luar ruangan Anda dengan stabilisasi mantap.' },
+                        { id: 7, brand: 'SONY', nama: 'Sony ZV-E10 Vlogging', kategori: 'Kamera', harga: 15599000, deskripsi: 'Kamera khusus vlogging terlaris di Indonesia dengan dukungan auto-fokus mata instan dan layar lipat penuh.' },
+                        { id: 8, brand: 'APPLE', nama: 'Apple iPhone 15 Pro Max', kategori: 'Smartphone', harga: 15599000, deskripsi: 'Performa bertenaga dengan material titanium tangguh serta konfigurasi lensa optik pro garansi resmi Apple.' }
+                    ]
+                }
+            },
+            computed: {
+                poTimer() { return this.formatTime(this.poSecondsLeft); },
+                flashSaleTimer() { return this.formatTime(this.flashSaleSecondsLeft); },
+                totalBelanja() { return this.cartItems.reduce((sum, item) => sum + item.harga, 0); },
+                filteredFlashSale() {
+                    return this.flashSale.filter(p => {
+                        return p.nama.toLowerCase().includes(this.searchQuery.toLowerCase()) && (!this.selectedKategori || p.kategori === this.selectedKategori) && (!this.selectedBrand || p.brand === this.selectedBrand);
+                    });
+                },
+                filteredRekomendasi() {
+                    return this.rekomendasi.filter(p => {
+                        return p.nama.toLowerCase().includes(this.searchQuery.toLowerCase()) && (!this.selectedKategori || p.kategori === this.selectedKategori) && (!this.selectedBrand || p.brand === this.selectedBrand);
+                    });
+                }
+            },
+            methods: {
+                bukaDetail(produk) { this.produkTerpilih = produk; this.showDetailModal = true; },
+                eksekusiBeli(p) { this.cartItems.push({ nama: p.nama, harga: p.harga, icon: p.icon || '📸' }); this.updateCart(); this.showDetailModal = false; alert(`🛒 "${p.nama}" masuk keranjang!`); },
+                addToCartDirect(nama, harga, icon) { this.cartItems.push({ nama, harga, icon }); this.updateCart(); alert(`🛒 "${nama}" masuk keranjang!`); },
+                removeFromCart(i) { this.cartItems.splice(i, 1); this.updateCart(); },
+                updateCart() { localStorage.setItem('cartItemsArray', JSON.stringify(this.cartItems)); },
+                handleLogin() { this.isLoggedIn = true; this.showLoginModal = false; localStorage.setItem('isLoggedIn', true); },
+                handleLogout() { this.isLoggedIn = false; localStorage.setItem('isLoggedIn', false); },
+                handleSubscribe() { if (this.emailSubscription) { alert(`🎉 Email "${this.emailSubscription}" sukses terdaftar!`); this.emailSubscription = ''; } },
+                filterByBrand(b) { this.searchQuery = ''; this.selectedBrand = this.selectedBrand === b ? '' : b; },
+                filterByKategori(k) { this.searchQuery = ''; this.selectedKategori = this.selectedKategori === k ? '' : k; },
+                resetFilter() { this.searchQuery = ''; this.selectedKategori = ''; this.selectedBrand = ''; },
+                formatRupiah(v) { return new Intl.NumberFormat('id-ID').format(v); },
+                formatTime(s) { return `${Math.floor(s/3600).toString().padStart(2,'0')}:${Math.floor((s%3600)/60).toString().padStart(2,'0')}:${(s%60).toString().padStart(2,'0')}`; }
+            },
+            mounted() { setInterval(() => { if (this.poSecondsLeft > 0) this.poSecondsLeft--; if (this.flashSaleSecondsLeft > 0) this.flashSaleSecondsLeft--; }, 1000); }
+        }).mount('#app');
+    </script>
+</body>
+</html>
